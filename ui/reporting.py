@@ -164,7 +164,7 @@ def active_model(path: Path | None = None) -> dict:
         shown = path.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         shown = path.name
-    out = {"path": shown, "override": bool(os.environ.get("ECHOPROOF_MODEL_PATH")), "exists": path.is_file(),
+    out = {"path": shown, "override": "ECHOPROOF_MODEL_PATH" in os.environ, "exists": path.is_file(),
            "sha256": None, "error": None}
     if not out["exists"]:
         out["error"] = "Checkpoint file not found. The app does not switch to another model."

@@ -2,5 +2,5 @@
 -r requirements-backend.txt
 streamlit==1.65.0
 plotly==7.1.0
-# M4A/AAC uploads (converted locally to WAV); the app still runs without it.
-av==19.0.1
+# M4A/AAC uploads (converted locally to WAV); needs Python 3.12+, the app still runs without it.
+av==19.0.1; python_version >= "3.12"

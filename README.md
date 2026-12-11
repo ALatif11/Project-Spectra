@@ -31,7 +31,7 @@ Everything runs on your own computer. The audio is never uploaded.
 
 ## Quick start
 
-Requires **Python 3.11** (3.12 also works for the app).
+Requires **Python 3.11 or 3.12**. M4A uploads need 3.12 (the `av` package); on 3.11 everything else works.
 
 ```bash
 git clone https://github.com/ALatif11/Project-Spectra.git

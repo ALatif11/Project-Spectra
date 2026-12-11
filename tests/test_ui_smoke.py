@@ -160,3 +160,9 @@ def test_m4a_converts_locally_and_mp3_needs_no_conversion():
     assert 1.9 < rec.duration_s < 2.2
     with pytest.raises(convert.ConversionError):
         convert.to_wav(b"not audio")
+
+
+def test_empty_model_override_matches_backend(monkeypatch):
+    from ui.detector import model_source, run_detector
+    monkeypatch.setenv("ECHOPROOF_MODEL_PATH", "")
+    assert model_source()[1] is False and run_detector(_wav(), "tone.wav")["status"] == "unavailable"

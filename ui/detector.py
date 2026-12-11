@@ -34,7 +34,7 @@ def _unavailable(message: str) -> dict:
 
 def _model_path() -> Path:
     from src.model import MODEL_PATH
-    return Path(os.environ.get("ECHOPROOF_MODEL_PATH") or MODEL_PATH)
+    return Path(os.environ.get("ECHOPROOF_MODEL_PATH", str(MODEL_PATH)))  # same rule as src/inference.py
 
 
 def model_source() -> tuple[str, bool, bool]:
@@ -47,7 +47,7 @@ def model_source() -> tuple[str, bool, bool]:
         shown = path.resolve().relative_to(Path(__file__).resolve().parents[1]).as_posix()
     except ValueError:
         shown = path.name
-    return shown, path.is_file(), bool(os.environ.get("ECHOPROOF_MODEL_PATH"))
+    return shown, path.is_file(), "ECHOPROOF_MODEL_PATH" in os.environ
 
 
 def checkpoint_label() -> str:
@@ -137,7 +137,7 @@ def result_html(res: dict, why: list[dict] | None = None, warnings: list[str] | 
 
 def model_html() -> str:
     shown, exists, overridden = model_source()
-    kind = "custom model (ECHOPROOF_MODEL_PATH)" if overridden else "saved baseline"
+    kind = "model selected by ECHOPROOF_MODEL_PATH" if overridden else "saved baseline"
     if exists:
         return (f'<span class="chip ok" tabindex="0" data-tip="{html.escape(CHECKPOINT_TIP)}">{html.escape(kind)} · '
                 f'{html.escape(checkpoint_label())}</span>')

@@ -1,11 +1,3 @@
-src/.env
-src/.env.save
-.env
-.env.*
-!.env.example
-.venv/
-__pycache__/
-
 # ==========================================
 # EchoProof AI — .gitignore
 # ==========================================

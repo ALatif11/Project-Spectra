@@ -37,6 +37,21 @@ def why_for(digest: str, checkpoint: str, data: bytes, name: str):
     return explain.factors(data, name)
 
 
+@st.cache_data(show_spinner=False, max_entries=4)
+def converted(digest: str, data: bytes):
+    """M4A/AAC -> WAV, keyed by content hash. Returns (wav bytes, error)."""
+    try:
+        return convert.to_wav(data), None
+    except convert.ConversionError as exc:
+        return None, str(exc)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def detect(digest: str, checkpoint: str, data: bytes, name: str):
+    """Keyed by content and checkpoint fingerprint, so a new upload or model never gets a stale result."""
+    return run_detector(data, name)
+
+
 def next_steps_html(tone: str) -> str:
     items = "".join(f"<li><b>{html.escape(t)}</b><span>{html.escape(d)}</span></li>" for t, d in explain.NEXT_STEPS)
     links = "".join(f'<a href="{u}" target="_blank" rel="noopener">{html.escape(n)} ↗</a>' for n, u in explain.REPORT_LINKS)
@@ -88,16 +103,14 @@ with tab_check:
     tone = "off"
     conv_err = None
     if data and convert.needs_conversion(name):  # M4A/AAC → WAV locally; the backend decodes WAV
-        try:
-            data = convert.to_wav(data)
-        except convert.ConversionError as exc:
-            conv_err = str(exc)
+        wav, conv_err = converted(hashlib.sha256(data).hexdigest(), data)
+        data = wav or data  # on failure keep the original bytes so the error below still shows
     if data:
         digest = hashlib.sha256(data).hexdigest()
         err, rec, wave, spec = (conv_err, None, None, None) if conv_err else analyze(digest, data, name)
         if err is None:
             with st.spinner("Checking…"):
-                res = run_detector(data, name)  # runs every script pass, so a fresh upload is never stale
+                res = detect(digest, checkpoint_label(), data, name)
         else:
             res = {"status": "invalid", "label": "inconclusive", "synthetic_score": None, "threshold": None,
                    "segments": [], "model_version": None, "message": err}
