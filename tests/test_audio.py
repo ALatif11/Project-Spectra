@@ -99,3 +99,29 @@ def test_windows_preserve_samples_and_real_timestamps(length, count):
 def test_windows_reject_invalid_waveforms(samples):
     with pytest.raises(ValueError):
         split_windows(samples)
+
+
+def ffmpeg_cbr_mp3(samples, rate):
+    """Constant-bitrate MP3 with no Xing/Info length header, as FFmpeg-based services (e.g. ElevenLabs) write."""
+    av = pytest.importorskip("av")
+    out = BytesIO()
+    with av.open(out, "w", format="mp3", options={"write_xing": "0", "id3v2_version": "0"}) as container:
+        stream = container.add_stream("libmp3lame", rate=rate, layout="mono")
+        stream.bit_rate = 128_000
+        frame = av.AudioFrame.from_ndarray(samples.astype(np.float32)[None, :], format="fltp", layout="mono")
+        frame.sample_rate = rate
+        for packet in [*stream.encode(frame), *stream.encode(None)]:
+            container.mux(packet)
+    return out.getvalue()
+
+
+def test_mp3_with_large_id3_tag_decodes_instead_of_reporting_truncation():
+    # libsndfile estimates such an MP3's length from file size, so a big ID3 tag makes it overstate the length.
+    time = np.arange(3 * 44_100) / 44_100
+    mp3 = ffmpeg_cbr_mp3(0.3 * np.sin(2 * np.pi * 220 * time), 44_100)
+    size = 20_000
+    syncsafe = bytes((size >> shift) & 0x7F for shift in (21, 14, 7, 0))
+    tagged = b"ID3\x04\x00\x00" + syncsafe + b"\x00" * size + mp3
+    assert sf.info(BytesIO(tagged)).frames > 3.5 * 44_100  # the overestimate this test is about
+    recording = decode_audio(tagged, "voice.mp3")
+    assert 2.9 < recording.duration_s < 3.2

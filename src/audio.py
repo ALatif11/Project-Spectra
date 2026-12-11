@@ -83,7 +83,12 @@ def decode_audio(audio_bytes: bytes, filename: str | None = None) -> AudioRecord
                 block = source.read(frames=min(source_rate, len(mono) - offset),
                                     dtype="float32", always_2d=True)
                 if len(block) == 0:
-                    raise AudioDecodeError("Audio file is truncated; upload a complete recording.")
+                    # MP3 frame counts are estimates from file size (ID3 tags inflate them), so a short
+                    # MP3 read is normal; for exact-length formats it means the file is cut off.
+                    if source.format != "MP3" or offset == 0:
+                        raise AudioDecodeError("Audio file is truncated; upload a complete recording.")
+                    mono = mono[:offset]
+                    break
                 if not np.isfinite(block).all():
                     raise AudioDecodeError("Audio contains non-finite samples.")
                 mono[offset : offset + len(block)] = block.mean(axis=1, dtype=np.float64)
