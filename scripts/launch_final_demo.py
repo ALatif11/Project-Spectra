@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path, PurePosixPath
+import subprocess
 import sys
 
 from src.inthewild_final import FREEZE, ROOT
@@ -41,8 +42,11 @@ def main():
     os.chdir(ROOT)
     os.environ["ECHOPROOF_MODEL_PATH"] = str(path)
     print(f"Demo model: {path.name}", flush=True)
-    os.execv(sys.executable, [sys.executable, "-m", "streamlit", "run", str(ROOT / "app.py"),
-                              *streamlit_args])
+    # subprocess, not os.execv: on Windows execv starts a detached child and returns the shell prompt at once.
+    try:
+        sys.exit(subprocess.call([sys.executable, "-m", "streamlit", "run", str(ROOT / "app.py"), *streamlit_args]))
+    except KeyboardInterrupt:  # Ctrl-C reaches Streamlit too; exit quietly once it stops
+        sys.exit(130)
 
 
 if __name__ == "__main__":

@@ -13,3 +13,7 @@ gatherUsageStats = false
 [server]
 # Matches src/audio.py MAX_UPLOAD_BYTES (25 MiB) so the uploader shows the real limit.
 maxUploadSize = 25
+
+[client]
+# Viewer chrome only: no Deploy button or developer prompts during demos.
+toolbarMode = "viewer"
